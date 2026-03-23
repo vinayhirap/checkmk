@@ -1,0 +1,34 @@
+#!/bin/bash
+
+# Alias: Start Daemon for Checkmk Event Console
+# Menu: Add-ons
+# Description:
+#  This option enables mkeventd - the event correlation and
+#  classification daemon of Checkmk. This daemon will receive
+#  events via a pipe or socket and applies it so a set of
+#  rules.
+
+case "$1" in
+    default)
+        if [ "$2" = saas ]; then
+            echo "off"
+        else
+            echo "on"
+        fi
+        ;;
+    choices)
+        echo "on: enable"
+        echo "off: disable"
+        ;;
+    set)
+        if [ "$2" = on ]; then
+            enabled=True
+        else
+            enabled=False
+        fi
+        echo -e "# Set by OMD hook MKEVENTD, do not change here!\nmkeventd_enabled = $enabled" \
+            >$OMD_ROOT/etc/check_mk/multisite.d/mkeventd.mk
+        echo -e "# Set by OMD hook MKEVENTD, do not change here!\nmkeventd_enabled = $enabled" \
+            >$OMD_ROOT/etc/check_mk/conf.d/mkeventd.mk
+        ;;
+esac

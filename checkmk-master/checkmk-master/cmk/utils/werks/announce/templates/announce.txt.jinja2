@@ -1,0 +1,53 @@
+{%- macro changes(grouped_werks) -%}
+{%- for group in grouped_werks %}
+{{ group.component }}
+{%- for werk in group.werks %}
+* {{werk.id}} {{werk.prefix}}{{werk.title}}{{"..." if werk.has_content else ""}}
+{%- if not werk.compatible %}
+        NOTE: Please refer to the migration notes!
+{%- endif -%}
+{%- endfor %}
+{% else %}
+    NO CHANGES
+{%- endfor %}
+{%- endmacro -%}
+New Checkmk {{release_type}} release {{version}}
+Dear friends of Checkmk,
+
+the new {{release_type}} release {{version}} of Checkmk is ready for download.
+
+This {{release_type}} release ships with {{werks.community.len}} changes affecting all editions of Checkmk,
+{{ werks.pro.len }} changes for all commercial editions, {{ werks.ultimate.len }} Ultimate specific and
+{{ werks.ultimatemt.len }} Ultimate with multi-tenancy specific changes.
+
+Support periods can be found here: https://docs.checkmk.com/latest/en/cmk_versions.html
+
+
+Changes in all Checkmk editions:
+{{ changes(werks.community.werks) }}
+
+
+Changes in Checkmk commercial editions:
+{{ changes(werks.pro.werks) }}
+
+
+Changes in Checkmk Ultimate:
+{{ changes(werks.ultimate.werks) }}
+
+
+Changes in Checkmk Cloud:
+{{ changes(werks.cloud.werks) }}
+
+
+Changes in Checkmk Ultimate with multi-tenancy:
+{{ changes(werks.ultimatemt.werks) }}
+
+You can download Checkmk from our download page:
+ * https://checkmk.com/download
+
+The list of all changes can be found here:
+ * https://checkmk.com/werks?product=cmk&version={{ version }}
+
+We greatly thank you for using Checkmk and wish you a successful monitoring,
+
+Your Checkmk Team

@@ -1,0 +1,735 @@
+http_archive = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
+
+http_file = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_file")
+
+new_local_repository = use_repo_rule("@bazel_tools//tools/build_defs/repo:local.bzl", "new_local_repository")
+
+repo_license = use_repo_rule("//bazel/rules:repo_license.bzl", "detect_repo_license")
+
+snap7_repository = use_repo_rule("//omd/packages/snap7:snap7_repository.bzl", "snap7_repository")
+
+bazel_dep(name = "asio", version = "1.34.2.cmk.1")
+bazel_dep(name = "aspect_bazel_lib", version = "2.22.0")
+bazel_dep(name = "aspect_rules_js", version = "2.3.7")
+bazel_dep(name = "aspect_rules_lint", version = "2.0.0")
+bazel_dep(name = "aspect_rules_py", version = "1.5.2")
+bazel_dep(name = "aspect_rules_ts", version = "3.6.0")
+bazel_dep(name = "aspect_rules_webpack", version = "0.17.0")
+bazel_dep(name = "bazel_skylib", version = "1.8.2")
+bazel_dep(name = "cmk", version = "0.0.0")
+bazel_dep(name = "gazelle", version = "0.45.0")
+bazel_dep(name = "googletest", version = "1.17.0", repo_name = "gtest")
+bazel_dep(name = "libgsf", version = "1.14.44.cmk.1")
+bazel_dep(name = "msitools", version = "0.94.cmk.1")
+bazel_dep(name = "openssl", version = "3.5.4.cmk.1")
+bazel_dep(name = "openssl_static", version = "3.5.4.cmk.1")
+bazel_dep(name = "osslsigncode", version = "2.10.cmk.1")
+bazel_dep(name = "patchelf", version = "0.18.0.bcr.1")
+bazel_dep(name = "platforms", version = "1.0.0")
+bazel_dep(name = "protobuf", version = "33.4")
+bazel_dep(name = "rules_cc", version = "0.2.11")
+bazel_dep(name = "rules_foreign_cc", version = "0.15.0")
+bazel_dep(name = "rules_go", version = "0.58.3")
+bazel_dep(name = "rules_gzip", version = "1.0.0")
+bazel_dep(name = "rules_multirun", version = "0.12.0")
+bazel_dep(name = "rules_multitool", version = "1.9.0")
+bazel_dep(name = "rules_mypy", version = "0.37.0")
+bazel_dep(name = "rules_nodejs", version = "6.5.2")
+bazel_dep(name = "rules_oci", version = "2.2.6")
+bazel_dep(name = "rules_distroless", version = "0.6.2")
+bazel_dep(name = "rules_pkg", version = "1.1.0")
+bazel_dep(name = "rules_proto", version = "7.1.0")
+bazel_dep(name = "rules_proto_grpc", version = "5.3.1")
+bazel_dep(name = "rules_python", version = "1.6.0")
+bazel_dep(name = "rules_rust", version = "0.68.1")
+bazel_dep(name = "rules_uv", version = "0.71.0")
+bazel_dep(name = "shunit2", version = "2.1.9pre.cmk.1")
+bazel_dep(name = "tar.bzl", version = "0.6.0")
+bazel_dep(name = "toolchains_musl", version = "0.1.20")
+bazel_dep(name = "clickhouse", version = "25.8.16.10001.altinitystable")
+bazel_dep(name = "rules_sphinx", version = "0.2.0")
+bazel_dep(name = "lcov", version = "2.3.2")
+bazel_dep(name = "zstd", version = "1.5.7")
+
+# rules_sphinx is not yet on BCR
+git_override(
+    module_name = "rules_sphinx",
+    commit = "5df77a3567592ffda069b78297bdd9e5cc01ac3a",
+    remote = "https://github.com/agoessling/rules_sphinx/",
+)
+
+bazel_dep(name = "bazel_env.bzl", version = "0.5.0", dev_dependency = True)
+bazel_dep(
+    name = "llvm_linux_x86_64",
+    version = "21.1.8",
+    dev_dependency = True,
+    repo_name = "clang-linux-x86_64",
+)
+bazel_dep(
+    name = "buildifier_prebuilt",
+    version = "8.0.0",
+    dev_dependency = True,
+)
+bazel_dep(
+    name = "cpp-httplib",
+    version = "0.30.1.cmk.1",
+    dev_dependency = True,
+    repo_name = "httplib",
+)
+bazel_dep(
+    # Hedron's Compile Commands Extractor for Bazel
+    # https://github.com/hedronvision/bazel-compile-commands-extractor
+    name = "hedron_compile_commands",
+    dev_dependency = True,
+)
+git_override(
+    module_name = "hedron_compile_commands",
+    # No tags, no releases.  Let's go with today's head.
+    commit = "1e08f8e0507b6b6b1f4416a9a22cf5c28beaba93",
+    remote = "https://github.com/hedronvision/bazel-compile-commands-extractor.git",
+)
+
+git_override(
+    module_name = "rules_mypy",
+    commit = "cda38312dbdc003592818d667c68346acea5672d",  # v0.37.0
+    patch_strip = 1,
+    patches = [
+        "bazel/patches/rules_mypy.patch",
+        "bazel/patches/rules_mypy-show_column_numbers.patch",
+    ],
+    remote = "https://github.com/bazel-contrib/rules_mypy.git",
+)
+
+single_version_override(
+    module_name = "rules_go",
+    patch_strip = 1,
+    patches = [
+        "bazel/patches/rules_go-honor-action-envs.patch",
+    ],
+)
+
+single_version_override(
+    module_name = "aspect_rules_lint",
+    patch_strip = 1,
+    patches = [
+        "//bazel/patches:rules_lint-groovy.patch",
+        "//bazel/patches:rules_lint-groovy-lint.patch",
+        "//bazel/patches:rules_lint-include-files-with-bazel-extension.patch",
+        # https://github.com/aspect-build/rules_lint/issues/690
+        "//bazel/patches:rules_lint-fix-ruff-sarif-output.patch",
+        # https://github.com/aspect-build/rules_lint/pull/734
+        "//bazel/patches:rules_lint-clang_tidy_per_file.patch",
+        # https://github.com/aspect-build/rules_lint/pull/747
+        "//bazel/patches:rules_lint-no_copy.patch",
+        "//bazel/patches:rules_lint-clippy_fail_on_violation.patch",
+        # For astrein and other internal tooling.
+        "//bazel/patches:rules_lint_export_helpers.patch",
+        "//bazel/patches:rules_lint-fix_format_args_too_long.patch",
+        # https://github.com/aspect-build/rules_lint/pull/799
+        "//bazel/patches:rules_lint-stylelint-capture-stdout.patch",
+    ],
+    version = "2.0.0",
+)
+
+single_version_override(
+    module_name = "aspect_rules_py",
+    patch_strip = 1,
+    patches = [
+        # https://github.com/aspect-build/rules_py/pull/577
+        "//bazel/patches:rules_py-no_mypy_for_py_pytest_main.patch",
+    ],
+    version = "1.5.2",
+)
+
+single_version_override(
+    module_name = "protobuf",
+    patch_strip = 1,
+    patches = ["//bazel/patches:protobuf-silence_build_warnings.patch"],
+)
+
+single_version_override(
+    module_name = "rules_cc",
+    patch_strip = 1,
+    patches = [
+        "//bazel/patches:rules_cc-publicize_unix_cc_toolchain_config.patch",
+        "//bazel/patches:rules_cc-add_static_link_cpp_runtimes.patch",
+    ],
+)
+
+single_version_override(
+    module_name = "rules_foreign_cc",
+    patch_strip = 1,
+    patches = ["//omd/packages/foreign_cc:symlink.patch"],
+)
+
+single_version_override(
+    module_name = "rules_pkg",
+    patch_strip = 1,
+    patches = [
+        "//bazel/patches:rules_pkg1-pkg_deb-add-support-for-md5sums.patch",
+        "//bazel/patches:rules_pkg_expand-variables-in-package-name.diff",
+    ],
+)
+
+single_version_override(
+    module_name = "rules_python",
+    patch_strip = 1,
+    patches = [
+        "//bazel/patches:rules_python-py_wheel-filter_out_virtual_imports.patch",
+    ],
+)
+
+single_version_override(
+    module_name = "rules_uv",
+    patch_strip = 1,
+    patches = [
+        "//bazel/patches:rules_uv_rm_venv.patch",
+        "//bazel/patches:rules_uv_quiet.patch",
+        "//bazel/patches:rules_uv_create_venv_whls.patch",
+        "//bazel/patches:rules_uv-requirements_in_info.patch",
+    ],
+)
+
+local_path_override(
+    module_name = "cmk",
+    path = "bazel/cmk",
+)
+
+new_local_repository(
+    name = "glib",
+    build_file = "@//omd/packages/glib:BUILD.glib.bazel",
+    path = "/usr",
+)
+
+new_local_repository(
+    name = "libxml2",
+    build_file = "@//omd/packages/libxml2:BUILD.libxml2.bazel",
+    path = "/usr",
+)
+
+# TODO: Duplicate from bazel_variables.bzl. won't be needed anymore when all omd packages are loaded via MODULE.bazel
+UPSTREAM_MIRROR_URL = "https://artifacts.lan.tribe29.com/repository/upstream-archives/"
+
+http_file(
+    name = "otel_collector_custom_builder",
+    executable = True,
+    sha256 = "97094e36179e2b792e8760db67a399f649d3dff041ee4ea2144db612abcd840a",
+    url = "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/cmd%2Fbuilder%2Fv0.131.0/ocb_0.131.0_linux_amd64",
+)
+
+# Configure apt for relay distro packages
+apt = use_extension("@rules_distroless//apt:extensions.bzl", "apt")
+apt.install(
+    name = "relay_base_image",
+    lock = "//omd/non-free/relay:distro_packages.lock.json",
+    manifest = "//omd/non-free/relay:distro_packages.yaml",
+)
+use_repo(apt, "relay_base_image")
+
+http_file(
+    name = "taplo.gz",
+    integrity = "sha256-j+GWuJTM+QcvmNThAToYAwbhfSRIMLA5hu5ejqvrYVY=",
+    urls = [
+        "https://github.com/tamasfe/taplo/releases/download/0.10.0/taplo-linux-x86_64.gz",
+        UPSTREAM_MIRROR_URL + "/taplo-linux-x86_64-0.10.0.gz",
+    ],
+)
+
+http_archive(
+    name = "gcc-linux-x86_64",
+    build_file = "//bazel/toolchains/cc/gcc/bootlin:BUILD.bootlin.bazel",
+    integrity = "sha256-dgrNXDFZRIthjiN7YZNTNbqtp0/gzcDXYRgmy0m0HIw=",
+    patch_cmds = [
+        # The tools used by foreign_cc search the tools under their standard,
+        # non-decorated names and pass them all the flags, including `--sysroot`.
+        # But the combination of `--sysroot` and the multiple levels of symlink
+        # in the sandbox confuse the linker.
+        # This creates a wrapper for `ld` that removes the `--sysroot` argument.
+        "mv x86_64-buildroot-linux-gnu/bin/ld{,.orig}",
+        "echo '%s' > x86_64-buildroot-linux-gnu/bin/ld" % """\
+#!/usr/bin/env bash
+
+args=("$@")
+for ((i = 0; i < $#; i++)); do
+    [[ "${args[i]}" == --sysroot=* ]] && unset args[i]
+done
+exec "$(dirname -- "${BASH_SOURCE[0]}")"/ld.orig "${args[@]}"
+""",
+        "chmod 755 x86_64-buildroot-linux-gnu/bin/ld",
+    ],
+    strip_prefix = "x86-64--glibc--stable-2025.08-1",
+    urls = ["https://toolchains.bootlin.com/downloads/releases/toolchains/x86-64/tarballs/x86-64--glibc--stable-2025.08-1.tar.xz"],
+)
+
+http_archive(
+    name = "pcap",
+    build_file = "//omd/packages/pcap:BUILD.pcap.bazel",
+    integrity = "sha256-hPqJrG0wMCjBxbdUq/93Ik9F7KCpTrGjT/CqnO7OOSU=",
+    strip_prefix = "libpcap-1.10.5",
+    urls = [
+        "https://www.tcpdump.org/release/libpcap-1.10.5.tar.xz",
+    ],
+)
+
+http_archive(
+    name = "patch",
+    build_file = "//omd/packages/patch:BUILD.patch.bazel",
+    patch_args = ["-p1"],
+    patch_tool = "patch",
+    patches = [
+        "//omd/packages/patch/patches:ed-style-01-missing-input-files.patch.dif",
+        "//omd/packages/patch/patches:ed-style-02-fix-arbitrary-command-execution.patch.dif",
+        "//omd/packages/patch/patches:ed-style-03-update-test-Makefile.patch.dif",
+        "//omd/packages/patch/patches:ed-style-04-invoke-ed-directly.patch.dif",
+        "//omd/packages/patch/patches:ed-style-05-minor-cleanups.patch.dif",
+        "//omd/packages/patch/patches:ed-style-06-fix-test-failure.patch.dif",
+        "//omd/packages/patch/patches:ed-style-07-dont-leak-tmp-file.patch.dif",
+        "//omd/packages/patch/patches:ed-style-08-dont-leak-tmp-file-multi.patch.dif",
+        "//omd/packages/patch/patches:fix-segfault-mangled-rename.patch.dif",
+    ],
+    sha256 = "8cf86e00ad3aaa6d26aca30640e86b0e3e1f395ed99f189b06d4c9f74bc58a4e",
+    strip_prefix = "patch-2.7.6",
+    urls = [
+        "https://ftpmirror.gnu.org/gnu/patch/patch-2.7.6.tar.gz",
+        UPSTREAM_MIRROR_URL + "patch-2.7.6.tar.gz",
+    ],
+)
+
+http_archive(
+    name = "oci-basic-light-win-x64",
+    build_file_content = """
+filegroup(
+    name = "srcs",
+    srcs = glob(["instantclient_21_18/*.dll"]),
+    visibility = ["//visibility:public"],
+)
+""",
+    sha256 = "fddc4c0eb1bf3c7dc3b29f2d4570aed07d707cec6917ab5f09635fc67cb02708",
+    urls = [
+        "https://download.oracle.com/otn_software/nt/instantclient/2118000/instantclient-basiclite-windows.x64-21.18.0.0.0dbru.zip",
+        UPSTREAM_MIRROR_URL + "/instantclient-basiclite-windows.x64-21.18.0.0.0dbru.zip",
+    ],
+)
+
+http_archive(
+    name = "oci-basic-light-lin-x64",
+    build_file_content = """
+filegroup(
+    name = "srcs",
+    srcs = glob([
+        "**/libclntshcore.so.21.1",
+        "**/libclntsh.so.21.1",
+        "**/libnnz21.so",
+        "**/libocci_gcc53.so.21.1",
+        "**/libocci.so.21.1",
+        "**/libociicus.so",
+        "**/libocijdbc21.so",
+        "**/liboramysql.so",
+        ]),
+    visibility = ["//visibility:public"],
+)
+""",
+    sha256 = "87208c83f23b7e6c934ca7047c00044aa1b0adc8d0dd60cb0ee16042593b4af5",
+    urls = [
+        "https://download.oracle.com/otn_software/linux/instantclient/2118000/instantclient-basiclite-linux.x64-21.18.0.0.0dbru.zip",
+        UPSTREAM_MIRROR_URL + "/instantclient-basiclite-linux.x64-21.18.0.0.0dbru.zip",
+    ],
+)
+
+http_archive(
+    # TODO: re2 is available from the central registry.  However, there seems
+    # to be versioning issues with protobuf.
+    name = "re2",
+    sha256 = "665b65b6668156db2b46dddd33405cd422bd611352c5052ab3dae6a5fbac5506",
+    strip_prefix = "re2-2022-12-01",
+    urls = [
+        "https://github.com/google/re2/archive/refs/tags/2022-12-01.tar.gz",
+        UPSTREAM_MIRROR_URL + "re2-2022-12-01.tar.gz",
+    ],
+)
+
+http_archive(
+    name = "redis",
+    build_file = "//omd/packages/redis:BUILD.redis.bazel",
+    sha256 = "ca909aa15252f2ecb3a048cd086469827d636bf8334f50bb94d03fba4bfc56e8",
+    strip_prefix = "redis-8.4.0",
+    urls = [
+        "https://download.redis.io/releases/redis-8.4.0.tar.gz",
+        UPSTREAM_MIRROR_URL + "redis-8.4.0.tar.gz",
+    ],
+)
+
+http_archive(
+    name = "erlang",
+    build_file = "//omd/packages/erlang:BUILD.erlang.bazel",
+    sha256 = "a02efb423a7ecdee661b3c3ad2661521d9c00c2dd866c004d95a87d486a03bab",
+    strip_prefix = "otp_src_26.2.5.13",
+    urls = [
+        UPSTREAM_MIRROR_URL + "otp_src_26.2.5.13.tar.gz",
+        "https://github.com/erlang/otp/releases/download/OTP-26.2.5.13/otp_src_26.2.5.13.tar.gz",
+    ],
+)
+
+http_file(
+    name = "jaeger",
+    sha256 = "7120929235daf1a0a79c7ffb0c2835d119ec83c5f8b3df99c8a57ccdd25b0184",
+    urls = [
+        "https://github.com/jaegertracing/jaeger/releases/download/v1.66.0/jaeger-2.3.0-linux-amd64.tar.gz",
+        UPSTREAM_MIRROR_URL + "jaeger-2.3.0-linux-amd64.tar.gz",
+    ],
+)
+
+http_archive(
+    name = "nrpe",
+    build_file = "//omd/packages/nrpe:BUILD.nrpe.bazel",
+    sha256 = "8ad2d1846ab9011fdd2942b8fc0c99dfad9a97e57f4a3e6e394a4ead99c0f1f0",
+    strip_prefix = "nrpe-3.2.1",
+    urls = [
+        "https://github.com/NagiosEnterprises/nrpe/releases/download/nrpe-3.2.1/nrpe-3.2.1.tar.gz",
+        UPSTREAM_MIRROR_URL + "nrpe-3.2.1.tar.gz",
+    ],
+)
+
+http_file(
+    name = "snap7_archive",
+    sha256 = "1f4270cde8684957770a10a1d311c226e670d9589c69841a9012e818f7b9f80e",
+    urls = [
+        # Since version 1.4.2 only 7z will be released, http_archive does not
+        # support 7z (until we update to bazel 9), so we use a repository rule
+        # to download 7zip and use it to unpack the archive.
+        "https://sourceforge.net/projects/snap7/files/1.4.2/snap7-full-1.4.2.7z",
+        UPSTREAM_MIRROR_URL + "snap7-full-1.4.2.7z",
+    ],
+)
+
+snap7_repository(
+    name = "snap7",
+    archive = "@snap7_archive//file:downloaded",
+    build_file = "//omd/packages/snap7:BUILD.snap7.bazel",
+)
+
+http_archive(
+    name = "xmlsec1",
+    build_file = "//omd/packages/xmlsec1:BUILD.xmlsec1.bazel",
+    sha256 = "d0180916ae71be28415a6fa919a0684433ec9ec3ba1cc0866910b02e5e13f5bd",
+    strip_prefix = "xmlsec1-1.3.8",
+    urls = [
+        "https://github.com/lsh123/xmlsec/releases/download/1.3.8/xmlsec1-1.3.8.tar.gz",
+        UPSTREAM_MIRROR_URL + "xmlsec1-1.3.8.tar.gz",
+    ],
+)
+
+http_archive(
+    name = "heirloom-mailx",
+    build_file = "//omd/packages/heirloom-mailx:BUILD.heirloom-mailx.bazel",
+    patch_args = ["-p1"],
+    patch_tool = "patch",
+    patches = [
+        "//omd/packages/heirloom-mailx/patches:0001-nail-11.25-config.dif",
+        "//omd/packages/heirloom-mailx/patches:0002-mailx-12.3-pager.dif",
+        "//omd/packages/heirloom-mailx/patches:0003-mailx-12.5-lzw.dif",
+        "//omd/packages/heirloom-mailx/patches:0004-mailx-12.5-fname-null.dif",
+        "//omd/packages/heirloom-mailx/patches:0005-mailx-12.5-collect.dif",
+        "//omd/packages/heirloom-mailx/patches:0006-mailx-12.5-usage.dif",
+        "//omd/packages/heirloom-mailx/patches:0007-mailx-12.5-man-page-fixes.dif",
+        "//omd/packages/heirloom-mailx/patches:0008-mailx-12.5-outof-Introduce-expandaddr-flag.dif",
+        "//omd/packages/heirloom-mailx/patches:0009-mailx-12.5-fio.c-Unconditionally-require-wordexp-support.dif",
+        "//omd/packages/heirloom-mailx/patches:0010-mailx-12.5-globname-Invoke-wordexp-with-WRDE_NOCMD-CVE-2004-277.dif",
+        "//omd/packages/heirloom-mailx/patches:0011-mailx-12.5-unpack-Disable-option-processing-for-email-addresses.dif",
+        "//omd/packages/heirloom-mailx/patches:0012-mailx-12.5-empty-from.dif",
+        "//omd/packages/heirloom-mailx/patches:0013-mailx-12.5-nss-hostname-matching.dif",
+        "//omd/packages/heirloom-mailx/patches:0014-mailx-12.5-encsplit.dif",
+        "//omd/packages/heirloom-mailx/patches:0015-mailx-12.5-openssl.dif",
+        "//omd/packages/heirloom-mailx/patches:0016-mailx-12.5-no-SSLv3.dif",
+        "//omd/packages/heirloom-mailx/patches:0017-disable-ssl-and-kerberos.dif",
+        "//omd/packages/heirloom-mailx/patches:0018-dont-install-etc-files.dif",
+    ],
+    sha256 = "015ba4209135867f37a0245d22235a392b8bbed956913286b887c2e2a9a421ad",
+    strip_prefix = "heirloom-mailx-12.5",
+    urls = [
+        "https://anduin.linuxfromscratch.org/BLFS/mailx/heirloom-mailx_12.5.orig.tar.gz",
+        UPSTREAM_MIRROR_URL + "heirloom-mailx_12.5.orig.tar.gz",
+    ],
+)
+
+http_archive(
+    name = "stunnel",
+    build_file = "//omd/packages/stunnel:BUILD.stunnel.bazel",
+    sha256 = "c74c4e15144a3ae34b8b890bb31c909207301490bd1e51bfaaa5ffeb0a994617",
+    strip_prefix = "stunnel-5.63",
+    urls = [
+        "https://ftp.nluug.nl/pub/networking/stunnel/archive/5.x/stunnel-5.63.tar.gz",
+        UPSTREAM_MIRROR_URL + "stunnel-5.63.tar.gz",
+    ],
+)
+
+http_archive(
+    name = "monitoring-plugins",
+    build_file = "//omd/packages/monitoring-plugins:BUILD.monitoring-plugins.bazel",
+    patch_args = ["-p1"],
+    patch_tool = "patch",
+    patches = [
+        "//omd/packages/monitoring-plugins:patches/0001-check-icmp-allows-pl-of-101.dif",
+        "//omd/packages/monitoring-plugins:patches/0003-cmk-password-store.dif",
+        "//omd/packages/monitoring-plugins:patches/0006-check_mysql-define-own-mysql-port.dif",
+        "//omd/packages/monitoring-plugins:patches/0009-check_dns-case-insensitive.dif",
+        "//omd/packages/monitoring-plugins:patches/0010-get_omd_root_in_checks.dif",
+        "//omd/packages/monitoring-plugins:patches/0011-check_http-sanitise-http-response-body.dif",
+        "//omd/packages/monitoring-plugins:patches/0012-fixup-ssl-linking.diff",
+        "//omd/packages/monitoring-plugins:patches/0013-link-root-plugins-statically.diff",
+    ],
+    sha256 = "e5dfd4ad8fde0a40da50aab3aff6d9a27020b8f283e332bc4da6ef9914f4028c",
+    strip_prefix = "monitoring-plugins-2.4.0",
+    urls = [
+        "https://www.monitoring-plugins.org/download/monitoring-plugins-2.4.0.tar.gz",
+        UPSTREAM_MIRROR_URL + "monitoring-plugins-2.4.0.tar.gz",
+    ],
+)
+
+http_archive(
+    name = "freetds",
+    build_file = "//omd/packages/freetds:BUILD.freetds.bazel",
+    sha256 = "6acb9086350425f5178e544bbe2d54a001097e8e20277a2b766ad0799a2e7d87",
+    strip_prefix = "freetds-1.4.22",
+    urls = [
+        "https://www.freetds.org/files/stable/freetds-1.4.22.tar.gz",
+        UPSTREAM_MIRROR_URL + "freetds-1.4.22.tar.gz",
+    ],
+)
+
+http_archive(
+    name = "heirloom-pkgtools",
+    build_file = "//omd/packages/heirloom-pkgtools:BUILD.heirloom-pkgtools.bazel",
+    patch_args = ["-p1"],
+    patch_tool = "patch",
+    patches = [
+        "//omd/packages/heirloom-pkgtools/patches:0000-set-linux-paths.dif",
+        "//omd/packages/heirloom-pkgtools/patches:0001-fix-invalid-open-call.dif",
+        "//omd/packages/heirloom-pkgtools/patches:0002-scriptvfy.l.dif",
+        "//omd/packages/heirloom-pkgtools/patches:0003-binpath.dif",
+        "//omd/packages/heirloom-pkgtools/patches:0004-compute_checksum-64bit.dif",
+        "//omd/packages/heirloom-pkgtools/patches:0005-compute_checksum-64bit.dif",
+        "//omd/packages/heirloom-pkgtools/patches:0006-sbinpath.dif",
+        "//omd/packages/heirloom-pkgtools/patches:0007-stropts.dif",
+        "//omd/packages/heirloom-pkgtools/patches:0008-fix-comilation-with-openssl-1.1.0.dif",
+        "//omd/packages/heirloom-pkgtools/patches:0008-libfl.dif",
+        "//omd/packages/heirloom-pkgtools/patches:0010-fix-missing-makedev.dif",
+        "//omd/packages/heirloom-pkgtools/patches:0011-add-fcommon.dif",
+    ],
+    sha256 = "aa94d33550847d57c62138cabd0f742d4af2f14aa2bfb9e9d4a9427bf498e6cc",
+    strip_prefix = "heirloom-pkgtools-070227",
+    urls = [
+        UPSTREAM_MIRROR_URL + "heirloom-pkgtools-070227.tar.bz2",
+        "https://sourceforge.net/projects/heirloom/files/heirloom-pkgtools/070227/heirloom-pkgtools-070227.tar.bz2",
+    ],
+)
+
+http_archive(
+    name = "rabbitmq",
+    build_file = "//omd/packages/rabbitmq:BUILD.rabbitmq.bazel",
+    sha256 = "7bfc742e3d227e8a2b1ea2a0b5ef3ba4b6a7987d5e220e0fbf0919d29b6ed43c",
+    strip_prefix = "rabbitmq_server-3.13.6",
+    urls = [
+        "https://github.com/rabbitmq/rabbitmq-server/releases/download/v3.13.6/rabbitmq-server-generic-unix-3.13.6.tar.xz",
+        UPSTREAM_MIRROR_URL + "rabbitmq-server-generic-unix-3.13.6.tar.xz",
+    ],
+)
+
+http_archive(
+    name = "robotmk",
+    build_file = "//omd/packages/robotmk:BUILD.robotmk.bazel",
+    sha256 = "4163dbf8fe7c858d3d1eb0a959e3f87a537f2167f1a3d7ec277da023aca67503",
+    urls = [
+        "https://github.com/elabit/robotmk/releases/download/v5.0.0-alpha-1/all_executables.zip",
+    ],
+)
+
+http_archive(
+    name = "python",
+    build_file = "//omd/packages/Python:BUILD.Python.bazel",
+    integrity = "sha256-7V7zTNo2z6Lzo0DwfKx+eBT5HH88QR9tNWIyOoZsXGY=",
+    strip_prefix = "Python-3.13.9",
+    urls = [
+        "https://www.python.org/ftp/python/3.13.9/Python-3.13.9.tar.xz",
+        UPSTREAM_MIRROR_URL + "Python-3.13.9.tar.xz",
+    ],
+)
+
+http_archive(
+    name = "lcab",
+    build_file = "//omd/packages/lcab:BUILD.lcab.bazel",
+    sha256 = "065f2c1793b65f28471c0f71b7cf120a7064f28d1c44b07cabf49ec0e97f1fc8",
+    strip_prefix = "lcab-1.0b12",
+    urls = [
+        "http://archlinux.c3sl.ufpr.br/other/lcab/lcab-1.0b12.tar.gz",
+        UPSTREAM_MIRROR_URL + "lcab-1.0b12.tar.gz",
+    ],
+)
+
+http_archive(
+    name = "xinetd",
+    build_file = "//omd/packages/xinetd:BUILD.xinetd.bazel",
+    sha256 = "2baa581010bc70361abdfa37f121e92aeb9c5ce67f9a71913cebd69359cc9654",
+    strip_prefix = "xinetd-2.3.15.4",
+    urls = [
+        "https://github.com/openSUSE/xinetd/releases/download/2.3.15.4/xinetd-2.3.15.4.tar.xz",
+        UPSTREAM_MIRROR_URL + "xinetd-2.3.15.4.tar.xz",
+    ],
+)
+
+http_archive(
+    name = "net-snmp",
+    build_file = "//omd/packages/net-snmp:BUILD.net-snmp.bazel",
+    patch_args = ["-p1"],
+    patch_tool = "patch",
+    patches = [
+        "//omd/packages/net-snmp/patches:0001-remove-distutils.dif",
+        "//omd/packages/net-snmp/patches:0002-We-use-a-C-extension-so-we-are-better-not-zip_safe.dif",
+        "//omd/packages/net-snmp/patches:0003-Added-handling-of-opaque-floats.dif",
+        "//omd/packages/net-snmp/patches:0004-Fixed-copy-n-paste-error-regarding-the-context-engine-.dif",
+        "//omd/packages/net-snmp/patches:0005-Fixed-__snprint_value-s-return-value.dif",
+        "//omd/packages/net-snmp/patches:0006-Added-missing-initialization-of-Version-attribute.dif",
+        "//omd/packages/net-snmp/patches:0007-Fixed-reference-counting-for-netsnmp-module.dif",
+        "//omd/packages/net-snmp/patches:0008-Fixed-segfaults-in-netsnmp_-walk-getbulk-when-a-varbin.dif",  # submitted as https://github.com/net-snmp/net-snmp/pull/1027
+        "//omd/packages/net-snmp/patches:0009-Added-workaround-for-duplicate-engine-IDs.dif",
+        "//omd/packages/net-snmp/patches:0010-Emulate-Cc-behavior-in-netsnmp_walk.dif",
+        "//omd/packages/net-snmp/patches:0011-Handle-responses-with-invalid-variables-differently.dif",
+        "//omd/packages/net-snmp/patches:0012-Ensure-correct-openssl-version.dif",
+        "//omd/packages/net-snmp/patches:0013-fix-possible-TypeError-AttributeError-in-__del__.dif",
+        "//omd/packages/net-snmp/patches:0014-fix-curses-detection.dif",
+        "//omd/packages/net-snmp/patches:0015-python3-api.dif",
+        "//omd/packages/net-snmp/patches:0016-Python-Fix-snmpwalk-with-UseNumeric-1.dif",
+        "//omd/packages/net-snmp/patches:0017-no-fallthrough.dif",
+        "//omd/packages/net-snmp/patches:0018-update-user-information-for-python.dif",
+        "//omd/packages/net-snmp/patches:0019-Fix-NULL-varbind-in-get-getnext.dif",  # submitted as https://github.com/net-snmp/net-snmp/pull/1027
+        "//omd/packages/net-snmp/patches:0020-fix-bad-mib.dif",
+    ],
+    sha256 = "75b59d67e871aaaa31c8cef89ba7d06972782b97736b7e8c3399f36b50a8816f",
+    strip_prefix = "net-snmp-5.9.1",
+    urls = [
+        UPSTREAM_MIRROR_URL + "net-snmp-5.9.1.zip",
+        "https://deac-riga.dl.sourceforge.net/project/net-snmp/net-snmp/5.9.1/net-snmp-5.9.1.zip",
+    ],
+)
+
+http_archive(
+    name = "shellcheck",
+    build_file_content = """
+exports_files([
+    "shellcheck",
+])
+""",
+    sha256 = "6c881ab0698e4e6ea235245f22832860544f17ba386442fe7e9d629f8cbedf87",
+    strip_prefix = "shellcheck-v0.10.0",
+    urls = [
+        "https://github.com/koalaman/shellcheck/releases/download/v0.10.0/shellcheck-v0.10.0.linux.x86_64.tar.xz",
+        UPSTREAM_MIRROR_URL + "/shellcheck-v0.10.0.linux.x86_64.tar.xz",
+    ],
+)
+
+http_file(
+    name = "wiremock_standalone",
+    downloaded_file_path = "wiremock-standalone-3.13.1.jar",
+    sha256 = "bdf4c705e7fd61c778e59a19f75396eac4520efeabfac97643a53979bd4d5716",
+    urls = [
+        "https://repo1.maven.org/maven2/org/wiremock/wiremock-standalone/3.13.1/wiremock-standalone-3.13.1.jar",
+        UPSTREAM_MIRROR_URL + "/wiremock-standalone-3.13.1.jar",
+    ],
+)
+
+http_archive(
+    name = "nagvis",
+    build_file = "//omd/packages/nagvis:BUILD.nagvis.bazel",
+    patch_args = ["-p1"],
+    patch_tool = "patch",
+    patches = [
+        "//omd/packages/nagvis/patches:0001-global.php.dif",
+        "//omd/packages/nagvis/patches:0002-cmkadmin.dif",
+    ],
+    sha256 = "557f7562cab796f7181fd043c31890f68fb80bb8363a4dbe9d0213a6adc3413c",
+    strip_prefix = "nagvis-1.9.48",
+    urls = [
+        UPSTREAM_MIRROR_URL + "nagvis-1.9.48.tar.gz",
+        "https://www.nagvis.org/share/nagvis-1.9.48.tar.gz",
+    ],
+)
+
+repo_license(name = "repo_license")
+
+multitool = use_extension("@rules_multitool//multitool:extension.bzl", "multitool")
+multitool.hub(
+    hub_name = "multitool_hub",
+    lockfile = "//bazel/tools:multitool.lock.json",
+)
+use_repo(multitool, "multitool", "multitool_hub")
+
+rust = use_extension("@rules_rust//rust:extensions.bzl", "rust")
+rust.toolchain(
+    edition = "2021",
+    versions = ["1.90.0"],
+)
+rust.repository_set(
+    name = "rust_linux_x86_64",
+    edition = "2021",
+    exec_triple = "x86_64-unknown-linux-gnu",
+    target_compatible_with = [
+        "//bazel/platforms:linker_unknown",
+        "@platforms//cpu:x86_64",
+        "@platforms//os:linux",
+    ],
+    target_triple = "x86_64-unknown-linux-gnu",
+    versions = ["1.90.0"],
+)
+rust.repository_set(
+    name = "rust_linux_x86_64",
+    target_compatible_with = [
+        "//bazel/platforms:musl",
+        "@platforms//cpu:x86_64",
+        "@platforms//os:linux",
+    ],
+    target_triple = "x86_64-unknown-linux-musl",
+)
+rust.repository_set(
+    name = "rust_linux_x86_64",
+    target_compatible_with = [
+        "//bazel/platforms:musl",
+        "@platforms//cpu:arm64",
+        "@platforms//os:linux",
+    ],
+    target_triple = "aarch64-unknown-linux-musl",
+)
+use_repo(rust, "rust_toolchains")
+
+crate = use_extension("@rules_rust//crate_universe:extensions.bzl", "crate")
+
+inject_repo(crate, "openssl")
+
+inject_repo(crate, "openssl_static")
+
+toolchains_musl = use_extension("@toolchains_musl//:toolchains_musl.bzl", "toolchains_musl")
+toolchains_musl.config(
+    extra_target_compatible_with = ["//bazel/platforms:musl"],
+)
+use_repo(toolchains_musl, "musl_toolchains_hub")
+
+register_toolchains(
+    "@multitool_hub//toolchains:all",
+    "@rust_toolchains//:all",
+    "@musl_toolchains_hub//:all",
+    "//bazel/toolchains/cc/gcc:host_gcc_toolchain",
+    "//bazel/toolchains/cc/gcc/local:linux_x86_64",
+)
+
+include("//bazel/module:py.MODULE.bazel")
+
+include("//bazel/module:rust/site.MODULE.bazel")
+
+include("//bazel/module:rust/host.MODULE.bazel")
+
+include("//bazel/module:gazelle/go.MODULE.bazel")
+
+include("//bazel/module:js.MODULE.bazel")
+
+include("//bazel/module:oci.MODULE.bazel")
+
+include("//bazel/module:gcc.MODULE.bazel")

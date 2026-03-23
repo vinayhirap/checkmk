@@ -1,0 +1,37 @@
+/**
+ * Copyright (C) 2024 Checkmk GmbH - License: GNU General Public License v2
+ * This file is part of Checkmk (https://checkmk.com). It is subject to the terms and
+ * conditions defined in the file COPYING, which is part of this source code package.
+ */
+
+@import url('~cmk-frontend/themes/facelift/fonts_inter.css');
+
+body {
+  margin: 0;
+  padding: 0 0 0 10px;
+  font-family: Inter, sans-serif;
+  font-size: 14px !important;
+  font-weight: 400;
+  color: var(--ucl-body-text-color);
+  background-color: var(--ucl-app-bg-color);
+}
+
+h1,
+h2,
+h3,
+h4 {
+  color: var(--ucl-headings-font-color);
+  font-weight: 700;
+}
+
+h1 {
+  font-size: 24px !important;
+}
+
+h2 {
+  font-size: 16px !important;
+}
+
+button {
+  color: inherit;
+}

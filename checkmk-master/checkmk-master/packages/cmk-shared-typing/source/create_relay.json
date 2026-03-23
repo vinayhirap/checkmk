@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2019-09/schema",
+  "type": "object",
+  "title": "Create relay",
+  "properties": {
+    "alias_validation": {
+      "type": "object",
+      "properties": {
+        "regex": {
+          "type": "string"
+        },
+        "regex_help": {
+          "type": "string"
+        }
+      },
+      "required": ["regex", "regex_help"]
+    },
+    "urls": {
+      "type": "object",
+      "properties": {
+        "create_host": {
+          "type": "string"
+        },
+        "relay_overview": {
+          "type": "string"
+        },
+        "automation_secret": {
+          "type": "string"
+        },
+        "documentation": {
+          "type": "string"
+        }
+      },
+      "required": ["create_host", "relay_overview", "automation_secret", "documentation"]
+    },
+    "site_name": {
+      "type": "string"
+    },
+    "domain": {
+      "type": "string"
+    },
+    "agent_receiver_port": {
+      "type": "integer"
+    },
+    "site_version": {
+      "type": "string"
+    },
+    "is_cloud_edition": {
+      "type": "boolean"
+    },
+    "use_token_based_install": {
+      "type": "boolean",
+      "description": "When true, show the token-based installation flow."
+    },
+    "user_id": {
+      "type": "string"
+    },
+    "supported_os": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "alias_validation",
+    "urls",
+    "site_name",
+    "domain",
+    "agent_receiver_port",
+    "site_version",
+    "is_cloud_edition",
+    "use_token_based_install",
+    "user_id",
+    "supported_os"
+  ]
+}

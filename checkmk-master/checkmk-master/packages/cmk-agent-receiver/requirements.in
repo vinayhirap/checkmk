@@ -1,0 +1,14 @@
+cryptography
+fastapi
+gunicorn
+h11
+httpx
+python-dateutil
+python-multipart
+requests
+starlette
+uvicorn
+uvicorn-worker
+pydantic
+pydantic-core
+tenacity

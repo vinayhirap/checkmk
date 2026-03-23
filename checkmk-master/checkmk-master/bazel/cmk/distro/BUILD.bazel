@@ -1,0 +1,119 @@
+load("@bazel_skylib//lib:selects.bzl", "selects")
+load("@bazel_skylib//rules:common_settings.bzl", "string_flag")
+
+package(default_visibility = ["//visibility:public"])
+
+string_flag(
+    name = "distro",
+    build_setting_default = "UNSET",
+    values = [
+        "almalinux-8",
+        "almalinux-9",
+        "almalinux-10",
+        "debian-12",
+        "debian-13",
+        "sles-15sp6",
+        "sles-15sp7",
+        "sles-16.0",
+        "ubuntu-22.04",
+        "ubuntu-24.04",
+    ],
+)
+
+config_setting(
+    name = "almalinux-8",
+    flag_values = {":distro": "almalinux-8"},
+)
+
+config_setting(
+    name = "almalinux-9",
+    flag_values = {":distro": "almalinux-9"},
+)
+
+config_setting(
+    name = "almalinux-10",
+    flag_values = {":distro": "almalinux-10"},
+)
+
+selects.config_setting_group(
+    name = "almalinux",
+    match_any = [
+        ":almalinux-8",
+        ":almalinux-9",
+        ":almalinux-10",
+    ],
+)
+
+config_setting(
+    name = "debian-12",
+    flag_values = {":distro": "debian-12"},
+)
+
+config_setting(
+    name = "debian-13",
+    flag_values = {":distro": "debian-13"},
+)
+
+selects.config_setting_group(
+    name = "debian",
+    match_any = [
+        ":debian-12",
+        ":debian-13",
+    ],
+)
+
+config_setting(
+    name = "sles-15sp6",
+    flag_values = {":distro": "sles-15sp6"},
+)
+
+config_setting(
+    name = "sles-15sp7",
+    flag_values = {":distro": "sles-15sp7"},
+)
+
+config_setting(
+    name = "sles-16.0",
+    flag_values = {":distro": "sles-16.0"},
+)
+
+selects.config_setting_group(
+    name = "sles",
+    match_any = [
+        ":sles-15sp6",
+        ":sles-15sp7",
+        ":sles-16.0",
+    ],
+)
+
+config_setting(
+    name = "ubuntu-22.04",
+    flag_values = {":distro": "ubuntu-22.04"},
+)
+
+config_setting(
+    name = "ubuntu-24.04",
+    flag_values = {":distro": "ubuntu-24.04"},
+)
+
+selects.config_setting_group(
+    name = "ubuntu",
+    match_any = [
+        ":ubuntu-22.04",
+        ":ubuntu-24.04",
+    ],
+)
+
+# These distros either ship too old or too new of a OpenSSL than us.
+#
+# See omd/packages/omd/BUILD
+# See MODULE.bazel for the current version.
+selects.config_setting_group(
+    name = "incompatible-openssl",
+    match_any = [
+        ":almalinux-8",
+        ":sles-15sp6",
+        ":sles-15sp7",
+        ":ubuntu-22.04",
+    ],
+)

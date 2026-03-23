@@ -1,0 +1,54 @@
+{
+  "name": "cmk-frontend-vue",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "npm": ">=10.9.0 <11.0.0",
+    "node": ">=22.0.0 <=23.0.0"
+  },
+  "dependencies": {
+    "axios": "^1.8.4",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "grid-layout-plus": "^1.1.0",
+    "lucide-vue-next": "^0.487.0",
+    "marked": "^16.4.1",
+    "openapi-fetch": "^0.14.1",
+    "radix-vue": "^1.9.17",
+    "sanitize-html": "^2.15.0",
+    "tailwindcss": "^3.4.18",
+    "tailwindcss-animate": "^1.0.7",
+    "uuid": "^13.0.0",
+    "vue-component-type-helpers": "^3.0.6",
+    "vue-router": "^4.5.0",
+    "vue3-gettext": "4.0.0-alpha.8"
+  },
+  "devDependencies": {
+    "@rushstack/eslint-patch": "^1.11.0",
+    "@testing-library/jest-dom": "^6.6.3",
+    "@testing-library/user-event": "^14.6.1",
+    "@testing-library/vue": "^8.1.0",
+    "@trivago/prettier-plugin-sort-imports": "^5.2.2",
+    "@tsconfig/node22": "^22.0.1",
+    "@types/node": "^22.14.0",
+    "@types/sanitize-html": "^2.15.0",
+    "@typescript-eslint/parser": "^8.44.1",
+    "@vitejs/plugin-vue": "^5.2.3",
+    "@vue/tsconfig": "^0.7.0",
+    "chai": "^5.2.0",
+    "msw": "^2.7.3",
+    "npm-run-all2": "^7.0.2",
+    "prettier": "^3.5.3",
+    "rollup": "*",
+    "sass-embedded": "^1.86.3",
+    "typescript": "^5.8.3",
+    "vite": "^6.2.5",
+    "vite-plugin-vue-devtools": "^7.7.7"
+  },
+  "msw": {
+    "workerDirectory": [
+      "ui-component-library/public/"
+    ]
+  }
+}

@@ -1,0 +1,223 @@
+#!/usr/bin/env python3
+# Copyright (C) 2019 Checkmk GmbH - License: GNU General Public License v2
+# This file is part of Checkmk (https://checkmk.com). It is subject to the terms and
+# conditions defined in the file COPYING, which is part of this source code package.
+
+from collections.abc import Mapping, Sequence
+from typing import Any
+
+from cmk.ccc.exceptions import MKGeneralException
+from cmk.gui.config import Config
+from cmk.gui.http import Request
+from cmk.gui.i18n import _, _l
+from cmk.gui.logged_in import LoggedInUser
+from cmk.gui.painter.v0 import Cell, Painter
+from cmk.gui.type_defs import ColumnName, Row, SorterName
+from cmk.gui.utils.html import HTML
+from cmk.gui.view_utils import CellSpec
+from cmk.gui.views.sorter import Sorter
+from cmk.gui.watolib.hosts_and_folders import (
+    get_folder_title_path,
+    get_folder_title_path_with_links,
+)
+
+
+class PainterHostFilename(Painter):
+    @property
+    def ident(self) -> str:
+        return "host_filename"
+
+    def title(self, cell: Cell) -> str:
+        return _("Checkmk config file name")
+
+    def short_title(self, cell: Cell) -> str:
+        return _("File name")
+
+    @property
+    def columns(self) -> Sequence[ColumnName]:
+        return ["host_filename"]
+
+    def render(self, row: Row, cell: Cell, user: LoggedInUser) -> CellSpec:
+        return ("tt", row["host_filename"])
+
+
+# TODO: Extremely bad idea ahead! The return type depends on a combination of
+# the values of how and with_links. :-P
+def get_wato_folder(row: Row, how: str, with_links: bool = True, *, request: Request) -> str | HTML:
+    filename = row["host_filename"]
+    if not filename.startswith("/wato/") or not filename.endswith("/hosts.mk"):
+        return ""
+    wato_path = filename[6:-9]
+    try:
+        title_path: list[str] | list[HTML] = (
+            get_folder_title_path_with_links(wato_path)
+            if with_links
+            else get_folder_title_path(wato_path)
+        )
+    except MKGeneralException:
+        # happens when a path can not be resolved using the local Setup.
+        # e.g. when having an independent site with different folder
+        # hierarchy added to the GUI.
+        # Display the raw path rather than the exception text.
+        title_path = wato_path.split("/")
+    except Exception as e:
+        return "%s" % e
+
+    if how == "plain":
+        return title_path[-1]
+    if how == "abs":
+        return HTML.without_escaping(" / ").join(title_path)
+    # We assume that only hosts are show, that are below the current Setup path.
+    # If not then better output absolute path then wrong path.
+    current_path = request.var("wato_folder")
+    if not current_path or not wato_path.startswith(current_path):
+        return HTML.without_escaping(" / ").join(title_path)
+
+    depth = current_path.count("/") + 1
+    return HTML.without_escaping(" / ").join(title_path[depth:])
+
+
+def paint_wato_folder(row: Row, how: str, *, request: Request) -> CellSpec:
+    return "", get_wato_folder(row, how, request=request)
+
+
+class PainterWatoFolderAbs(Painter):
+    @property
+    def ident(self) -> str:
+        return "wato_folder_abs"
+
+    def title(self, cell: Cell) -> str:
+        return _("Folder - complete path")
+
+    def short_title(self, cell: Cell) -> str:
+        return _("Folder")
+
+    @property
+    def columns(self) -> Sequence[ColumnName]:
+        return ["host_filename"]
+
+    @property
+    def sorter(self) -> SorterName:
+        return "wato_folder_abs"
+
+    def render(self, row: Row, cell: Cell, user: LoggedInUser) -> CellSpec:
+        return paint_wato_folder(row, "abs", request=self.request)
+
+
+class PainterWatoFolderRel(Painter):
+    @property
+    def ident(self) -> str:
+        return "wato_folder_rel"
+
+    def title(self, cell: Cell) -> str:
+        return _("Folder - relative path")
+
+    def short_title(self, cell: Cell) -> str:
+        return _("Folder")
+
+    @property
+    def columns(self) -> Sequence[ColumnName]:
+        return ["host_filename"]
+
+    @property
+    def sorter(self) -> SorterName:
+        return "wato_folder_rel"
+
+    def render(self, row: Row, cell: Cell, user: LoggedInUser) -> CellSpec:
+        return paint_wato_folder(row, "rel", request=self.request)
+
+
+class PainterWatoFolderPlain(Painter):
+    @property
+    def ident(self) -> str:
+        return "wato_folder_plain"
+
+    def title(self, cell: Cell) -> str:
+        return _("Folder - just folder name")
+
+    def short_title(self, cell: Cell) -> str:
+        return _("Folder")
+
+    @property
+    def columns(self) -> Sequence[ColumnName]:
+        return ["host_filename"]
+
+    @property
+    def sorter(self) -> SorterName:
+        return "wato_folder_plain"
+
+    def render(self, row: Row, cell: Cell, user: LoggedInUser) -> CellSpec:
+        return paint_wato_folder(row, "plain", request=self.request)
+
+
+def cmp_wato_folder(r1: Row, r2: Row, how: str, *, request: Request) -> int:
+    return (
+        _get_wato_folder_text(r1, how, request=request)
+        > _get_wato_folder_text(r2, how, request=request)
+    ) - (
+        _get_wato_folder_text(r1, how, request=request)
+        < _get_wato_folder_text(r2, how, request=request)
+    )
+
+
+# NOTE: The funny str() call is only necessary because of the broken typing of
+# get_wato_folder().
+def _get_wato_folder_text(r: Row, how: str, *, request: Request) -> str:
+    return str(get_wato_folder(r, how, False, request=request))
+
+
+def _sort_wato_folder_abs(
+    r1: Row,
+    r2: Row,
+    *,
+    parameters: Mapping[str, Any] | None,
+    config: Config,
+    request: Request,
+) -> int:
+    return cmp_wato_folder(r1, r2, "abs", request=request)
+
+
+SorterWatoFolderAbs = Sorter(
+    ident="wato_folder_abs",
+    title=_l("Folder - complete path"),
+    columns=["host_filename"],
+    sort_function=_sort_wato_folder_abs,
+)
+
+
+def _sort_wato_folder_rel(
+    r1: Row,
+    r2: Row,
+    *,
+    parameters: Mapping[str, Any] | None,
+    config: Config,
+    request: Request,
+) -> int:
+    return cmp_wato_folder(r1, r2, "rel", request=request)
+
+
+SorterWatoFolderRel = Sorter(
+    ident="wato_folder_rel",
+    title=_l("Folder - relative path"),
+    columns=["host_filename"],
+    sort_function=_sort_wato_folder_rel,
+)
+
+
+def _sort_wato_folder_plain(
+    r1: Row,
+    r2: Row,
+    *,
+    parameters: Mapping[str, Any] | None,
+    config: Config,
+    request: Request,
+) -> int:
+    return cmp_wato_folder(r1, r2, "plain", request=request)
+
+
+SorterWatoFolderPlain = Sorter(
+    ident="wato_folder_plain",
+    title=_l("Folder - just folder name"),
+    columns=["host_filename"],
+    sort_function=_sort_wato_folder_plain,
+)

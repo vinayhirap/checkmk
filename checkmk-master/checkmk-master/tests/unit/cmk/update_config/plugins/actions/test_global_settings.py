@@ -1,0 +1,107 @@
+#!/usr/bin/env python3
+# Copyright (C) 2021 Checkmk GmbH - License: GNU General Public License v2
+# This file is part of Checkmk (https://checkmk.com). It is subject to the terms and
+# conditions defined in the file COPYING, which is part of this source code package.
+
+import logging
+
+import pytest
+from pytest_mock import MockerFixture
+
+from cmk.gui.config import active_config
+from cmk.gui.plugins.wato.utils import ConfigVariableGroupUserInterface
+from cmk.gui.valuespec import TextInput, Transform
+from cmk.gui.watolib.config_domain_name import (
+    ConfigVariable,
+    ConfigVariableRegistry,
+)
+from cmk.gui.watolib.config_domains import ConfigDomainGUI
+from cmk.update_config.plugins.actions import global_settings
+
+
+@pytest.mark.usefixtures("request_context")
+def test_update_global_config_transform_values(
+    mocker: MockerFixture,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Disable variable filtering by known Checkmk variables
+    mocker.patch.object(
+        global_settings, "filter_unknown_settings", lambda global_config: global_config
+    )
+
+    ConfigVariableKey = ConfigVariable(
+        group=ConfigVariableGroupUserInterface,
+        primary_domain=ConfigDomainGUI,
+        ident="key",
+        valuespec=lambda context: Transform(
+            TextInput(), forth=lambda x: "new" if x == "old" else x
+        ),
+    )
+
+    registry = ConfigVariableRegistry()
+    registry.register(ConfigVariableKey)
+    monkeypatch.setattr(global_settings, "config_variable_registry", registry)
+
+    assert global_settings.update_global_config(
+        logging.getLogger(),
+        {"key": "old"},
+        active_config,
+    ) == {"key": "new"}
+
+
+def test_update_global_config(
+    mocker: MockerFixture,
+) -> None:
+    mocker.patch.object(
+        global_settings,
+        "_RENAMED_GLOBALS",
+        [
+            ("global_a", "new_global_a", {True: 1, False: 0}),
+            ("global_b", "new_global_b", {}),
+            ("missing", "new_missing", {}),
+        ],
+    )
+    mocker.patch.object(
+        global_settings,
+        "_REMOVED_OPTIONS",
+        ["old_unused"],
+    )
+
+    # Disable variable filtering by known Checkmk variables
+    mocker.patch.object(
+        global_settings, "filter_unknown_settings", lambda global_config: global_config
+    )
+
+    assert global_settings.update_global_config(
+        logging.getLogger(),
+        {
+            "global_a": True,
+            "global_b": 14,
+            "keep": "do not remove me",
+            "old_unused": "remove me",
+            "unknown": "How did this get here?",
+        },
+        active_config,
+    ) == {
+        "keep": "do not remove me",
+        "unknown": "How did this get here?",
+        "new_global_a": 1,
+        "new_global_b": 14,
+    }
+
+
+def test_remove_options() -> None:
+    assert global_settings._remove_options(
+        logging.getLogger(),
+        {
+            "global_a": True,
+            "global_b": 14,
+            "old_unused": "remove me",
+            "unknown": "How did this get here?",
+        },
+        ["old_unused"],
+    ) == {
+        "global_a": True,
+        "global_b": 14,
+        "unknown": "How did this get here?",
+    }

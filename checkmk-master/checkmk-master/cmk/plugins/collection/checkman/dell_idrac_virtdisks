@@ -1,0 +1,21 @@
+title: Dell iDRAC: Virtual Disks
+agents: snmp
+catalog: hw/server/dell
+license: GPLv2
+distribution: check_mk
+description:
+ This checks monitors the disk, raid level and component status of a
+ Dell iDRAC and gives information about the number of physical disks
+ which can be lost before the$ virtual disk loses its redundancy.
+
+ The check goes CRIT if the disk fails or is degraded or if the component
+ reports critical or non-recoverable.
+ The check changes to WARN if the disk state is unknown or if the component
+ is unknown or non-critical.
+ Otherwise the check is OK.
+
+item:
+ The virtual disk name.
+
+discovery:
+ One service is created for each virtual disk.

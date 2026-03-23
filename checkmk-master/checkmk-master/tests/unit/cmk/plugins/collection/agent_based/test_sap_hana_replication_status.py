@@ -1,0 +1,131 @@
+#!/usr/bin/env python3
+# Copyright (C) 2019 Checkmk GmbH - License: GNU General Public License v2
+# This file is part of Checkmk (https://checkmk.com). It is subject to the terms and
+# conditions defined in the file COPYING, which is part of this source code package.
+
+# mypy: disable-error-code="misc"
+
+
+import pytest
+
+from cmk.agent_based.v2 import CheckResult, DiscoveryResult, Result, Service, State, StringTable
+from cmk.plugins.collection.agent_based.sap_hana_replication_status import (
+    check_plugin_sap_hana_replication_status,
+    parse_sap_hana_replication_status,
+)
+from cmk.plugins.sap_hana.lib import ParsedSection
+
+
+@pytest.mark.parametrize(
+    "info, expected_result",
+    [
+        (
+            [
+                ["[[HXE", "90]]"],
+                ["mode:", "primary"],
+                ["systemReplicationStatus:", "10"],
+                ["this", "system", "is", "not", "a", "system", "replication", "site"],
+            ],
+            {"HXE 90": {"sys_repl_status": "10", "mode": "primary"}},
+        ),
+        (
+            [
+                ["[[HXE", "90]]"],
+                ["Mode:", "primary"],
+                ["systemReplicationStatus:", "10"],
+                ["this", "system", "is", "not", "a", "system", "replication", "site"],
+            ],
+            {"HXE 90": {"sys_repl_status": "10", "mode": "primary"}},
+        ),
+        (
+            [
+                ["[[HXE", "90]]"],
+                ["mode:", "primary"],
+                ["ReturnCode:", "10"],
+                ["this", "system", "is", "not", "a", "system", "replication", "site"],
+            ],
+            {"HXE 90": {"sys_repl_status": "10", "mode": "primary"}},
+        ),
+    ],
+)
+def test_parse_sap_hana_replication_status(
+    info: StringTable,
+    expected_result: ParsedSection,
+) -> None:
+    assert parse_sap_hana_replication_status(info) == expected_result
+
+
+@pytest.mark.parametrize(
+    "info, expected_result",
+    [
+        (
+            [
+                ["[[HXE", "90]]"],
+                ["mode:", "primary"],
+                ["systemReplicationStatus:", "12"],
+                ["this", "system", "is", "not", "a", "system", "replication", "site"],
+            ],
+            [Service(item="HXE 90")],
+        ),
+        (
+            [
+                ["[[HXE", "90]]"],
+                ["mode:", "primary"],
+                ["systemReplicationStatus:", "10"],
+                ["this", "system", "is", "not", "a", "system", "replication", "site"],
+            ],
+            [],
+        ),
+        (
+            [
+                ["[[HXE", "90]]"],
+            ],
+            [Service(item="HXE 90")],
+        ),
+    ],
+)
+def test_discovery_sap_hana_replication_status(
+    info: StringTable, expected_result: DiscoveryResult
+) -> None:
+    section = parse_sap_hana_replication_status(info)
+    assert (
+        list(check_plugin_sap_hana_replication_status.discovery_function(section))
+        == expected_result
+    )
+
+
+@pytest.mark.parametrize(
+    "item, info, expected_result",
+    [
+        (
+            "HXE 90",
+            [
+                ["[[HXE", "90]]"],
+                ["mode:", "primary"],
+                ["systemReplicationStatus:", "12"],
+                ["this", "system", "is", "not", "a", "system", "replication", "site"],
+            ],
+            [Result(state=State.OK, summary="System replication: passive")],
+        ),
+        (
+            "HXE 90",
+            [
+                ["[[HXE", "90]]"],
+                ["mode:", "primary"],
+                ["systemReplicationStatus:", "88"],
+                ["this", "system", "is", "not", "a", "system", "replication", "site"],
+            ],
+            [Result(state=State.UNKNOWN, summary="System replication: unknown[88]")],
+        ),
+    ],
+)
+def test_check_sap_hana_replication_status(
+    item: str,
+    info: StringTable,
+    expected_result: CheckResult,
+) -> None:
+    section = parse_sap_hana_replication_status(info)
+    assert (
+        list(check_plugin_sap_hana_replication_status.check_function(item, {}, section))
+        == expected_result
+    )

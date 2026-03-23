@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "defaultMode": "acceptEdits",
+    "allow": [
+      "Skill(bazel)",
+      "Skill(gerrit)",
+      "Skill(jenkins)",
+      "Skill(owners)",
+      "Skill(jira-plan-ticket)",
+
+      "Bash(bazel *)",
+      "Bash(make *)",
+
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git show *)",
+      "Bash(git branch *)",
+      "Bash(git ls-files *)",
+      "Bash(git add *)",
+      "Bash(git mv *)",
+      "Bash(git rm *)",
+      "Bash(git commit *)",
+      "Bash(git checkout *)",
+      "Bash(git push *)",
+      "Bash(git fetch *)",
+      "Bash(git rebase *)",
+      "Bash(git ls-tree *)",
+      "Bash(git cherry-pick *)",
+      "Bash(git stash push *)",
+      "Bash(git stash pop *)",
+
+      "Bash(pytest *)",
+      "Bash(mypy *)",
+      "Bash(ruff *)",
+      "Bash(buildifier *)",
+      "Bash(python3 -m mypy *)",
+      "Bash(python3 -m pytest *)",
+      "Bash(python -m pytest *)",
+      "Bash(python -m mypy *)",
+      "Bash(npx prettier *)",
+
+      "Bash(find *)",
+      "Bash(grep *)",
+      "Bash(rg *)",
+      "Bash(ls *)",
+      "Bash(head *)",
+      "Bash(tail *)",
+      "Bash(cat *)",
+      "Bash(jq *)",
+      "Bash(sort *)",
+      "Bash(tree *)",
+      "Bash(wc *)",
+      "Bash(echo *)",
+      "Bash(do)",
+      "Bash(done)",
+      "Bash(for *)",
+      "Bash(unzip *)",
+      "Bash(md5sum *)",
+      "Bash(diff *)",
+      "Bash(patch *)",
+      "Bash(clickhouse client *)",
+
+      "Bash(gerrit-change-log *)",
+      "Bash(jenkins_build_data.py *)",
+      "Bash(mkdir -p /tmp/jenkins-artifacts)",
+      "Bash(mkdir /tmp/jenkins-artifacts)",
+      "Bash(tar -xf /tmp/jenkins-artifacts/*)",
+      "Read(//tmp/jenkins-artifacts/**)",
+      "Bash(.venv/bin/python3 .claude/skills/jira-plan-ticket/fetch_jira_context.py *)",
+
+      "WebFetch(domain:*.tribe29.com)",
+      "WebFetch(domain:*.checkmk.net)"
+    ],
+    "deny": ["Bash(git remote *)", "Bash(git config *)"],
+    "ask": ["Bash(find *--exec*)"]
+  },
+  "attribution": {
+    "commit": "",
+    "pr": ""
+  }
+}

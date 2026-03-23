@@ -1,0 +1,25 @@
+title: Alcatel Switches: CPU Utilization
+agents: snmp
+catalog: hw/network/alcatel
+license: GPLv2
+distribution: check_mk
+description:
+ This check monitors the CPU utilization on the following Alcatel switches
+ running the specified operating system release versions:
+
+ - OmniSwitch 6850-48X: AOS 6.4.5.528.R02 Service Release
+
+ - OmniSwitch 6850-U24X: AOS 6.4.4.442.C Service Release
+
+ - OmniSwitch 6450-U24: AOS 6.6.5.77.R02 Service Release, AOS 6.6.4.285.R01 Service Release
+
+ - OmniSwitch 6450-10: AOS 6.7.2.191.R04 GA
+
+ The check has configurable levels for {WARN}/{CRIT} (default: 45, 50).
+
+ The value is a average in percent over the last hour. This average is calculated by the device.
+
+ The check uses the ALCATEL-IND1-HEALTH-MIB.
+
+discovery:
+ One service is created

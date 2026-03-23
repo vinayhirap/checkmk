@@ -1,0 +1,97 @@
+<!--
+Copyright (C) 2025 Checkmk GmbH - License: GNU General Public License v2
+This file is part of Checkmk (https://checkmk.com). It is subject to the terms and
+conditions defined in the file COPYING, which is part of this source code package.
+-->
+<script setup lang="ts">
+import { computed } from 'vue'
+
+import usei18n from '@/lib/i18n'
+
+import CmkCatalogPanel from '@/components/CmkCatalogPanel.vue'
+
+import DashboardPreviewContent from '@/dashboard/components/DashboardPreviewContent.vue'
+import GraphTimeRange from '@/dashboard/components/TimeRange/GraphTimeRange.vue'
+import ContentSpacer from '@/dashboard/components/Wizard/components/ContentSpacer.vue'
+import FieldComponent from '@/dashboard/components/Wizard/components/TableForm/FieldComponent.vue'
+import FieldDescription from '@/dashboard/components/Wizard/components/TableForm/FieldDescription.vue'
+import TableForm from '@/dashboard/components/Wizard/components/TableForm/TableForm.vue'
+import TableFormRow from '@/dashboard/components/Wizard/components/TableForm/TableFormRow.vue'
+import WidgetVisualization from '@/dashboard/components/Wizard/components/WidgetVisualization/WidgetVisualization.vue'
+import type { BaseWidgetProp } from '@/dashboard/components/Wizard/types.ts'
+
+import GraphRenderOptions from '../../../../components/GraphRenderOptions/GraphRenderOptions.vue'
+import type { UsePerformanceGraph } from './composables/usePerformanceGraph.ts'
+
+const { _t } = usei18n()
+
+defineProps<BaseWidgetProp>()
+
+const handler = defineModel<UsePerformanceGraph>('handler', { required: true })
+
+defineExpose({ validate })
+
+function validate(): boolean {
+  return handler.value.validate()
+}
+
+const widgetProps = computed(() => handler.value.widgetProps)
+</script>
+
+<template>
+  <DashboardPreviewContent
+    widget_id="graph-preview"
+    :dashboard-key="dashboardKey"
+    :general_settings="widgetProps.value!.general_settings!"
+    :content="widgetProps.value!.content!"
+    :effective-title="widgetProps.value!.effectiveTitle"
+    :effective_filter_context="widgetProps.value!.effective_filter_context!"
+  />
+  <ContentSpacer />
+
+  <CmkCatalogPanel :title="_t('Data settings')" variant="padded">
+    <TableForm>
+      <TableFormRow>
+        <FieldDescription>{{ _t('Time range') }}</FieldDescription>
+        <FieldComponent>
+          <GraphTimeRange v-model:selected-timerange="handler.timeRange.value" />
+        </FieldComponent>
+      </TableFormRow>
+    </TableForm>
+  </CmkCatalogPanel>
+
+  <ContentSpacer />
+
+  <CmkCatalogPanel :title="_t('Widget settings')" variant="padded">
+    <WidgetVisualization
+      v-model:show-title="handler.showTitle.value"
+      v-model:show-title-background="handler.showTitleBackground.value"
+      v-model:show-widget-background="handler.showWidgetBackground.value"
+      v-model:title="handler.title.value"
+      v-model:title-url="handler.titleUrl.value"
+      v-model:title-url-enabled="handler.titleUrlEnabled.value"
+      v-model:title-url-validation-errors="handler.titleUrlValidationErrors.value"
+      :title-macros="handler.titleMacros.value"
+    />
+  </CmkCatalogPanel>
+
+  <ContentSpacer />
+
+  <CmkCatalogPanel :title="_t('Additional graph options')" variant="padded" :open="false">
+    <GraphRenderOptions
+      v-model:horizontal-axis="handler.horizontalAxis.value"
+      v-model:vertical-axis="handler.verticalAxis.value"
+      v-model:vertical-axis-width-mode="handler.verticalAxisWidthMode.value"
+      v-model:fixed-vertical-axis-width="handler.fixedVerticalAxisWidth.value"
+      v-model:font-size="handler.fontSize.value"
+      v-model:timestamp="handler.timestamp.value"
+      v-model:round-margin="handler.roundMargin.value"
+      v-model:graph-legend="handler.graphLegend.value"
+      v-model:click-to-place-pin="handler.clickToPlacePin.value"
+      v-model:show-burger-menu="handler.showBurgerMenu.value"
+      v-model:dont-follow-timerange="handler.dontFollowTimerange.value"
+    />
+  </CmkCatalogPanel>
+
+  <ContentSpacer />
+</template>

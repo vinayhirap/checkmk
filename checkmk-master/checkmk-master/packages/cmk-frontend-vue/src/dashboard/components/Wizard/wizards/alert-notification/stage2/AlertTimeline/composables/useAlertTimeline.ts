@@ -1,0 +1,168 @@
+/**
+ * Copyright (C) 2025 Checkmk GmbH - License: GNU General Public License v2
+ * This file is part of Checkmk (https://checkmk.com). It is subject to the terms and
+ * conditions defined in the file COPYING, which is part of this source code package.
+ */
+import { type Ref, ref, watch } from 'vue'
+
+import { type GraphTimerange } from '@/dashboard/components/TimeRange/GraphTimeRange.vue'
+import { useTimeRange } from '@/dashboard/components/TimeRange/useTimeRange'
+import {
+  type UseWidgetVisualizationOptions,
+  useWidgetVisualizationProps
+} from '@/dashboard/components/Wizard/components/WidgetVisualization/useWidgetVisualization'
+import type {
+  AlertTimelineContent,
+  UseWidgetHandler,
+  WidgetProps
+} from '@/dashboard/components/Wizard/types'
+import type { ConfiguredFilters } from '@/dashboard/components/filter/types'
+import { useDebounceFn } from '@/dashboard/composables/useDebounce'
+import { useInjectDashboardConstants } from '@/dashboard/composables/useProvideDashboardConstants'
+import { computePreviewWidgetTitle } from '@/dashboard/composables/useWidgetTitles'
+import type { WidgetSpec } from '@/dashboard/types/widget'
+import { determineWidgetEffectiveFilterContext } from '@/dashboard/utils'
+
+import { VisualizationTimelineType } from '../../../composables/useSelectGraphTypes.ts'
+
+export interface UseAlertTimeline extends UseWidgetHandler, UseWidgetVisualizationOptions {
+  timeRangeType: Ref<TimeRangeType>
+  timeRange: Ref<GraphTimerange>
+  timeResolution: Ref<'hour' | 'day'>
+  visualizationType: Ref<VisualizationTimelineType>
+  isUpdating: Ref<boolean>
+}
+
+type TimeRangeType = 'current' | 'window'
+
+const CONTENT_TYPE = 'alert_timeline'
+
+export const useAlertTimeline = async (
+  filters: ConfiguredFilters,
+  currentSpec?: WidgetSpec | null
+): Promise<UseAlertTimeline> => {
+  const constants = useInjectDashboardConstants()
+  const isUpdating = ref(false)
+  const timeRangeType = ref<TimeRangeType>('current')
+  const {
+    title,
+    showTitle,
+    showTitleBackground,
+    showWidgetBackground,
+    titleUrlEnabled,
+    titleUrl,
+    titleUrlValidationErrors,
+    validate: validateTitle,
+    widgetGeneralSettings,
+    titleMacros
+  } = useWidgetVisualizationProps('$DEFAULT_TITLE$', currentSpec?.general_settings, CONTENT_TYPE)
+
+  const currentContent =
+    currentSpec?.content?.type === CONTENT_TYPE
+      ? (currentSpec?.content as AlertTimelineContent)
+      : null
+  const { timeRange, widgetProps: generateTimeRangeProps } = useTimeRange(
+    currentContent?.render_mode?.time_range ?? null
+  )
+
+  let initialTimeResolution: 'hour' | 'day' = 'hour'
+  if (
+    currentContent?.render_mode &&
+    'time_resolution' in currentContent.render_mode &&
+    (currentContent.render_mode.time_resolution === 'hour' ||
+      currentContent.render_mode.time_resolution === 'day')
+  ) {
+    initialTimeResolution = currentContent.render_mode.time_resolution
+  }
+  const timeResolution = ref<'hour' | 'day'>(initialTimeResolution)
+  const visualizationType = ref<VisualizationTimelineType>(
+    currentContent?.render_mode?.type === 'simple_number'
+      ? VisualizationTimelineType.METRIC
+      : VisualizationTimelineType.BARPLOT
+  )
+  const widgetProps = ref<WidgetProps>()
+
+  const validate = (): boolean => {
+    return validateTitle()
+  }
+
+  const _generateContent = (): AlertTimelineContent => {
+    if (visualizationType.value === VisualizationTimelineType.METRIC) {
+      return {
+        type: CONTENT_TYPE,
+        log_target: 'both',
+        render_mode: {
+          type: 'simple_number',
+          time_range: generateTimeRangeProps()
+        }
+      }
+    }
+    return {
+      type: CONTENT_TYPE,
+      log_target: 'both',
+      render_mode: {
+        type: 'bar_chart',
+        time_range: generateTimeRangeProps(),
+        time_resolution: timeResolution.value ?? 'day'
+      }
+    }
+  }
+
+  const _computeWidgetProps = async (): Promise<WidgetProps> => {
+    const content = _generateContent()
+
+    const [effectiveTitle, effectiveFilterContext] = await Promise.all([
+      computePreviewWidgetTitle({
+        generalSettings: widgetGeneralSettings.value,
+        content,
+        effectiveFilters: filters
+      }),
+      determineWidgetEffectiveFilterContext(content, filters, constants)
+    ])
+
+    return {
+      general_settings: widgetGeneralSettings.value,
+      content,
+      effectiveTitle,
+      effective_filter_context: effectiveFilterContext
+    }
+  }
+
+  const _updateWidgetProps = async () => {
+    isUpdating.value = true
+    widgetProps.value = await _computeWidgetProps()
+    isUpdating.value = false
+  }
+
+  watch(
+    [timeRangeType, timeRange, timeResolution, visualizationType, widgetGeneralSettings],
+    useDebounceFn(async () => {
+      await _updateWidgetProps()
+    }, 300),
+    { deep: true }
+  )
+
+  await _updateWidgetProps()
+
+  return {
+    timeRangeType,
+    timeRange,
+    timeResolution,
+    visualizationType,
+
+    title,
+    showTitle,
+    showTitleBackground,
+    showWidgetBackground,
+    titleUrlEnabled,
+    titleUrl,
+    titleMacros,
+
+    titleUrlValidationErrors,
+    validate,
+
+    widgetProps: widgetProps as Ref<WidgetProps>,
+    getSubmitProps: _computeWidgetProps,
+    isUpdating
+  }
+}

@@ -1,0 +1,12 @@
+moritz.kirschner@checkmk.com  # component lead
+
+andreas.boesl@checkmk.com
+gavin.mcguigan@checkmk.com
+leonardo.petrora@checkmk.com
+logan.connolly@checkmk.com
+ronny.bruska@checkmk.com
+
+# Find information about code-owners (+ find-owners syntax) here:
+#  - https://android-review.googlesource.com/plugins/code-owners/Documentation/backend-find-owners-cookbook.html
+#  - https://android-review.googlesource.com/plugins/code-owners/Documentation/backend-find-owners.html#syntax
+

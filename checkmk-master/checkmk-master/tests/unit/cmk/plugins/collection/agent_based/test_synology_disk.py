@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+# Copyright (C) 2023 Checkmk GmbH - License: GNU General Public License v2
+# This file is part of Checkmk (https://checkmk.com). It is subject to the terms and
+# conditions defined in the file COPYING, which is part of this source code package.
+
+import pytest
+
+from cmk.agent_based.v2 import Metric, Result, State, StringTable
+from cmk.plugins.collection.agent_based import synology_disks
+
+
+@pytest.fixture
+def empty_value_store(monkeypatch: pytest.MonkeyPatch) -> None:
+    store = dict[str, object]()
+    monkeypatch.setattr(synology_disks, "get_value_store", lambda: store)
+
+
+# SUP-13080
+TABLE_DATA_0: StringTable = [
+    ["Disk 1", "HAT5300-8T", "1", "27", "data", "1"],
+    ["Disk 2", "HAT5300-8T", "1", "26", "data", "1"],
+    ["Disk 3", "HAT5300-8T", "1", "26", "data", "3"],
+    ["Disk 4", "HAT5300-8T", "1", "25", "data", "1"],
+]
+
+TABLE_DATA_1: StringTable = [["Disk 1", "HAT5300-8T", "1", "27", "", ""]]
+
+# SUP-13490
+TABLE_DATA_2: StringTable = [["Disk 4", "WD40000000-6666666", "3", "35", "hotspare", ""]]
+
+SECTION_TABLE = [
+    ["Disk 1", "WD40EFAX-68JH4N0", "1", "33", "data", "1"],
+    ["Disk 2", "WD40EFAX-68JH4N0", "2", "33", "data", "1"],
+    ["Disk 3", "WD40EFAX-68JH4N0", "3", "33", "data", "1"],
+    ["Disk 4", "WD40EFAX-68JH4N0", "4", "33", "data", "1"],
+    ["Disk 5", "WD40EFAX-68JH4N0", "5", "33", "data", "1"],
+]
+
+
+def test_parsing() -> None:
+    section = synology_disks.parse_synology(SECTION_TABLE)
+    assert len(section) == len(SECTION_TABLE)
+
+
+def test_discovery() -> None:
+    section = synology_disks.parse_synology(SECTION_TABLE)
+    services = list(synology_disks.discover_synology_disks(section))
+    assert {s.item for s in services} == {el[0] for el in SECTION_TABLE}
+
+
+def make_section(
+    state: int = 1,
+    temperature: float = 42.1,
+    disk: str = "none",
+    model: str = "hello",
+    role: str = "data",
+    health: int = 1,
+) -> synology_disks.Section:
+    return {
+        disk: synology_disks.Disk(
+            state=state, temperature=temperature, disk=disk, model=model, role=role, health=health
+        )
+    }
+
+
+@pytest.mark.parametrize(
+    "state, expected",
+    [(1, State.OK), (2, State.OK), (3, State.WARN), (4, State.CRIT), (5, State.CRIT)],
+)
+def test_result_state(state: int, expected: State, empty_value_store: None) -> None:
+    section = make_section(state=state)
+    item = list(section.keys())[0]
+    result = list(synology_disks.check_synology_disks(item=item, section=section, params={}))
+    assert State.worst(*(r.state for r in result if isinstance(r, Result))) == expected
+
+
+def test_temperature_metric(empty_value_store: None) -> None:
+    temperature = 42.0
+    section = make_section(temperature=temperature)
+    item = list(section.keys())[0]
+    result = list(synology_disks.check_synology_disks(item=item, section=section, params={}))[0]
+    assert isinstance(result, Metric)
+    assert result.value == temperature
+    assert result.name == "temp"
+
+
+@pytest.mark.parametrize(
+    "role, expected",
+    [("hotspare", State.OK), ("ssd_cache", State.OK), ("none", State.WARN), ("data", State.WARN)],
+)
+def test_check_role_is_ok_even_if_not_initialized(
+    role: str, expected: State, empty_value_store: None
+) -> None:
+    section = make_section(role=role, state=3)
+    item = list(section.keys())[0]
+    result = list(synology_disks.check_synology_disks(item=item, section=section, params={}))
+    assert State.worst(*(r.state for r in result if isinstance(r, Result))) == expected
+
+
+def test_disk_health_status(empty_value_store: None) -> None:
+    parsed = synology_disks.parse_synology(TABLE_DATA_0)
+    assert list(synology_disks.check_synology_disks("Disk 3", {}, parsed)) == [
+        Metric("temp", 26.0),
+        Result(state=State.OK, summary="Temperature: 26.0 °C"),
+        Result(state=State.OK, summary="Allocation status: OK"),
+        Result(state=State.OK, summary="Model: HAT5300-8T"),
+        Result(state=State.CRIT, summary="Health: Critical"),
+    ]
+
+
+def test_disk_health_status_missing(empty_value_store: None) -> None:
+    parsed = synology_disks.parse_synology(TABLE_DATA_1)
+    assert list(synology_disks.check_synology_disks("Disk 1", {}, parsed)) == [
+        Metric("temp", 27.0),
+        Result(state=State.OK, summary="Temperature: 27.0 °C"),
+        Result(state=State.OK, summary="Allocation status: OK"),
+        Result(state=State.OK, summary="Model: HAT5300-8T"),
+        Result(state=State.OK, summary="Health: Not provided (available with DSM 7.1 and above)"),
+    ]
+
+
+def test_hotspare(empty_value_store: None) -> None:
+    parsed = synology_disks.parse_synology(TABLE_DATA_2)
+    assert list(synology_disks.check_synology_disks("Disk 4", {}, parsed)) == [
+        Metric("temp", 35.0),
+        Result(state=State.OK, summary="Temperature: 35.0 °C"),
+        Result(state=State.OK, summary="Allocation status: disk is hotspare"),
+        Result(state=State.OK, summary="Model: WD40000000-6666666"),
+        Result(state=State.OK, summary="Health: Not provided (available with DSM 7.1 and above)"),
+    ]

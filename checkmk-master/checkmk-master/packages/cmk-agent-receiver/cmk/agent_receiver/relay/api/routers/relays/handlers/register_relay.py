@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+# Copyright (C) 2025 Checkmk GmbH - License: GNU General Public License v2
+# This file is part of Checkmk (https://checkmk.com). It is subject to the terms and
+# conditions defined in the file COPYING, which is part of this source code package.
+import dataclasses
+
+from pydantic import SecretStr
+
+from cmk.agent_receiver.lib.config import get_config
+from cmk.agent_receiver.relay.api.routers.relays.handlers.cert_retriever import get_certificates
+from cmk.agent_receiver.relay.lib.relays_repository import (
+    RelaysRepository,
+)
+from cmk.agent_receiver.relay.lib.shared_types import RelayID, RemoteSiteError
+from cmk.agent_receiver.relay.lib.site_auth import InternalAuth, parse_authorization
+from cmk.relay_protocols import relays as relay_protocols
+
+
+@dataclasses.dataclass
+class RegisterRelayHandler:
+    relays_repository: RelaysRepository
+
+    def process(
+        self, authorization: SecretStr, request: relay_protocols.RelayRegistrationRequest
+    ) -> relay_protocols.RelayRegistrationResponse:
+        if get_config().is_remote_site:
+            raise RemoteSiteError()
+        relay_id = RelayID(request.relay_id)
+        # Important: First authenticate
+        auth = parse_authorization(authorization)
+
+        certificates = get_certificates(request.csr, relay_id)
+
+        # before relay registration
+        self.relays_repository.add_relay(auth, relay_id, request.alias)
+
+        return relay_protocols.RelayRegistrationResponse(
+            relay_id=relay_id,
+            root_cert=certificates.root_cert,
+            client_cert=certificates.client_cert,
+        )
+
+
+@dataclasses.dataclass
+class RefreshCertHandler:
+    relays_repository: RelaysRepository
+
+    def process(
+        self, relay_id: RelayID, request: relay_protocols.RelayRefreshCertRequest
+    ) -> relay_protocols.RelayRefreshCertResponse:
+        auth = InternalAuth()
+        # Allow cert refresh for any relay known to the agent-receiver, including
+        # relays in PENDING_DELETION (deleted from the site but change not yet activated).
+        # get_relay_state() raises RelayNotFoundError if the relay is unknown everywhere.
+        self.relays_repository.get_relay_state(auth, relay_id)
+        certificates = get_certificates(request.csr, relay_id)
+        return relay_protocols.RelayRefreshCertResponse(
+            root_cert=certificates.root_cert,
+            client_cert=certificates.client_cert,
+        )
+
+
+@dataclasses.dataclass
+class GetRelayStatusHandler:
+    relays_repository: RelaysRepository
+
+    def process(self, relay_id: RelayID) -> relay_protocols.RelayStatusResponse:
+        """Get relay status.
+
+        Returns:
+            RelayStatusResponse with relay_id and state
+
+        Raises:
+            RelayNotFoundError: If the relay does not exist anywhere
+            CheckmkAPIError: If there is an API error
+        """
+        auth = InternalAuth()
+        state = self.relays_repository.get_relay_state(auth, relay_id)
+        return relay_protocols.RelayStatusResponse(relay_id=relay_id, state=state)

@@ -1,0 +1,164 @@
+#!groovy
+
+/* groovylint-disable MethodSize*/
+
+/// file: trigger-build-upload-cmk-distro-package.groovy
+
+void main() {
+    check_job_parameters([
+        "EDITION",
+        "DISTRO",
+        "VERSION",
+        "FAKE_WINDOWS_ARTIFACTS",
+        "TRIGGER_POST_SUBMIT_HEAVY_CHAIN",
+    ]);
+
+    def single_tests = load("${checkout_dir}/buildscripts/scripts/utils/single_tests.groovy");
+    def versioning = load("${checkout_dir}/buildscripts/scripts/utils/versioning.groovy");
+    // groovylint-disable-next-line UnusedVariable
+    def artifacts_helper = load("${checkout_dir}/buildscripts/scripts/utils/upload_artifacts.groovy");
+    def package_helper = load("${checkout_dir}/buildscripts/scripts/utils/package_helper.groovy");
+
+    def distro = params.DISTRO;
+    def fake_windows_artifacts = params.FAKE_WINDOWS_ARTIFACTS;
+    def trigger_post_submit_heavy_chain = params.TRIGGER_POST_SUBMIT_HEAVY_CHAIN;
+    def build_node = params.CIPARAM_OVERRIDE_BUILD_NODE;
+
+    def safe_branch_name = versioning.safe_branch_name();
+    def branch_version = versioning.get_branch_version(checkout_dir);
+    def branch_name = safe_branch_name;
+    def cmk_version_rc_aware = versioning.get_cmk_version(safe_branch_name, branch_version, VERSION);
+    def cmk_version = versioning.strip_rc_number_from_version(cmk_version_rc_aware);
+
+    /// This will get us the location to e.g. "checkmk/master" or "Testing/<name>/checkmk/master"
+    def branch_base_folder = package_helper.branch_base_folder(true);
+
+    // Use the directory also used by tests/testlib/containers.py to have it find
+    // the downloaded package.
+    def setup_values = single_tests.common_prepare(version: "daily", docker_tag: params.CIPARAM_OVERRIDE_DOCKER_TAG_BUILD);
+    def all_editions = ["ultimate", "pro", "ultimatemt", "community", "cloud", params.EDITION].unique().sort();
+
+    print(
+        """
+        |===== CONFIGURATION ===============================
+        |safe_branch_name:......... │${safe_branch_name}│
+        |branch_name:.............. │${branch_name}│
+        |cmk_version:.............. │${cmk_version}│
+        |cmk_version_rc_aware:..... │${cmk_version_rc_aware}│
+        |branch_version:........... │${branch_version}│
+        |all_editions:............. │${all_editions}│
+        |distro:................... │${distro}│
+        |checkout_dir:............. │${checkout_dir}│
+        |branch_base_folder:....... │${branch_base_folder}│
+        |===================================================
+        """.stripMargin());
+
+    if (build_node == "fips") {
+        // Do not start builds on FIPS node
+        println("Detected build node 'fips', switching this to 'fra'.");
+        build_node = "fra";
+    }
+
+    /// In order to ensure a fixed order for stages executed in parallel,
+    /// we wait an increasing amount of time (N * 100ms).
+    /// Without this we end up with a capped build overview matrix in the job view (Jenkins doesn't
+    /// like changing order or amount of stages, which will happen with stages started `via parallel()`
+    def timeOffsetForOrder = 0;
+
+    def stages = all_editions.collectEntries { edition ->
+        [("${edition}") : {
+            sleep(0.1 * timeOffsetForOrder++);
+
+            smart_stage(
+                name: "Trigger ${edition} package build",
+                raiseOnError: true,
+            ) {
+                smart_build(
+                    // see global-defaults.yml, needs to run in minimal container
+                    use_upstream_build: true,
+                    relative_job_name: "${branch_base_folder}/builders/trigger-cmk-distro-package",
+                    build_params: [
+                        CUSTOM_GIT_REF: effective_git_ref,
+                        VERSION: params.VERSION,
+                        EDITION: edition,
+                        DISTRO: distro,
+                        DISABLE_CACHE: params.DISABLE_CACHE,
+                        CIPARAM_OVERRIDE_DOCKER_TAG_BUILD: setup_values.docker_tag,
+                        FAKE_WINDOWS_ARTIFACTS: fake_windows_artifacts,
+                    ],
+                    build_params_no_check: [
+                        CIPARAM_OVERRIDE_BUILD_NODE: build_node,
+                        CIPARAM_CLEANUP_WORKSPACE: params.CIPARAM_CLEANUP_WORKSPACE,
+                        CIPARAM_BISECT_COMMENT: params.CIPARAM_BISECT_COMMENT,
+                    ],
+                    no_remove_others: true, // do not delete other files in the dest dir
+                    download: false,    // use copyArtifacts to avoid nested directories
+                );
+            }
+        }]
+    }
+
+    inside_container_minimal(safe_branch_name: safe_branch_name) {
+        currentBuild.result = parallel(stages).values().every { it } ? "SUCCESS" : "FAILURE";
+    }
+
+    // only close the branch if the previous build passed but this failed
+    smart_stage(
+        name: "Closing branch on failure",
+        condition: env.USE_BRANCH_AUTO_CLOSING == "1" &&
+            currentBuild.result != "SUCCESS" &&
+            currentBuild.getPreviousBuild()?.result.toString() == "SUCCESS",
+    ) {
+        build(
+            job: "maintenance/sheriffing",
+            parameters: [
+                stringParam(name: "ACTION", value: "close"),
+                stringParam(name: "BRANCH", value: safe_branch_name),
+                stringParam(
+                    name: "REASON",
+                    value: "Branch ${safe_branch_name} failed to build CMK distro packages ${currentBuild.number}"
+                ),
+            ],
+            wait: false,
+        );
+    }
+
+    // only open the branch if the previous build failed but this passed
+    smart_stage(
+        name: "Opening branch after recovering",
+        condition: env.USE_BRANCH_AUTO_CLOSING == "1" &&
+            currentBuild.result == "SUCCESS" &&
+            currentBuild.getPreviousBuild()?.result.toString() != "SUCCESS",
+    ) {
+        build(
+            job: "maintenance/sheriffing",
+            parameters: [
+                stringParam(name: "ACTION", value: "open"),
+                stringParam(name: "BRANCH", value: safe_branch_name),
+                stringParam(
+                    name: "REASON",
+                    value: "Branch ${safe_branch_name} recovered to build CMK distro packages ${currentBuild.number}"
+                ),
+            ],
+            wait: false,
+        );
+    }
+
+    smart_stage(
+        name: "Trigger trigger-post-submit-test-cascade-heavy",
+        condition: trigger_post_submit_heavy_chain && currentBuild.result == "SUCCESS",
+    ) {
+        build(
+            job: "${branch_base_folder}/trigger-post-submit-test-cascade-heavy",
+            parameters: [
+                stringParam(name: "CUSTOM_GIT_REF", value: effective_git_ref),
+                stringParam(name: "CIPARAM_OVERRIDE_BUILD_NODE", value: CIPARAM_OVERRIDE_BUILD_NODE),
+                stringParam(name: "CIPARAM_CLEANUP_WORKSPACE", value: CIPARAM_CLEANUP_WORKSPACE),
+                stringParam(name: "CIPARAM_BISECT_COMMENT", value: CIPARAM_BISECT_COMMENT),
+            ],
+            wait: false,
+        );
+    }
+}
+
+return this;

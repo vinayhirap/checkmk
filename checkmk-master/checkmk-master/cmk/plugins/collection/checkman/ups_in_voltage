@@ -1,0 +1,13 @@
+title: Generic UPS Device: Input Voltage
+agents: snmp
+catalog: hw/power/generic
+license: GPLv2
+distribution: check_mk
+description:
+ This Check monitors the Input Voltage on generic UPS devices
+
+item:
+ ID of the phase
+
+discovery:
+ One service is created for each phase.
